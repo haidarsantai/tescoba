@@ -75,7 +75,7 @@ function CheckoutContent() {
           const distance = getApproximateDistanceKm(item.product.location, deliveryArea) ?? 0;
           return total + item.quantityKg / 1000 * (85000 + distance * 1000);
         }, 0);
-  const fee = Math.round(subtotal * 0.05);
+  const fee = Math.round(subtotal * 0.08);
   const total = Math.round(subtotal + freight + fee);
   const confirmed = Boolean(account && confirmation?.buyerId === account.id);
   const orderId = confirmed ? confirmation?.orderId : "";
@@ -351,7 +351,7 @@ function CheckoutContent() {
               <div className="flex justify-between"><span className="text-slate-500">Items ({items.length})</span><strong>{totalQuantityKg < 1000 ? quantityLabel(totalQuantityKg, "kg") : quantityLabel(totalQuantityKg / 1000, "tonne")}</strong></div>
               <div className="flex justify-between"><span className="text-slate-500">Subtotal</span><strong>Rp {subtotal.toLocaleString("id-ID")}</strong></div>
               <div className="flex justify-between"><span className="text-slate-500">Logistics Fee</span><strong>Rp {Math.round(freight).toLocaleString("id-ID")}</strong></div>
-              <div className="flex justify-between"><span className="text-slate-500">Platform Fee (5%)</span><strong>Rp {fee.toLocaleString("id-ID")}</strong></div>
+              <div className="flex justify-between"><span className="text-slate-500">Platform Fee (8%)</span><strong>Rp {fee.toLocaleString("id-ID")}</strong></div>
               <div className="mt-4 flex justify-between border-t pt-4">
                 <span className="font-bold">Total Amount</span>
                 <strong className="text-xl text-[#245A1F]">Rp {total.toLocaleString("id-ID")}</strong>

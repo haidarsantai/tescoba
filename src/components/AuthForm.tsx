@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { useAuth } from "@/context/AuthContext";
+import { demoAccountCredentials, useAuth } from "@/context/AuthContext";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
@@ -148,10 +148,42 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         </form>
 
         {mode === "login" && (
-          <div className="mt-6 rounded-xl bg-[#F6F8F4] p-4 text-sm">
-            <p className="font-bold text-[#0F2E12]">Administrator access</p>
-            <p className="mt-2 text-slate-600">Sign in with an authorized administrator account.</p>
-          </div>
+          <>
+            <div className="mt-6 rounded-xl border border-[#DCE9D3] bg-[#F6F8F4] p-4 text-sm">
+              <p className="font-bold text-[#0F2E12]">Demo accounts</p>
+              <p className="mt-1 text-slate-600">
+                Presentation use only. Account data stays in this browser.
+              </p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {(["buyer", "farmer"] as const).map((demoRole) => {
+                  const credentials = demoAccountCredentials[demoRole];
+                  const label = demoRole === "buyer" ? "Buyer" : "Farmer";
+                  return (
+                    <div key={demoRole} className="rounded-lg bg-white p-3">
+                      <p className="font-bold text-[#0F2E12]">{label}</p>
+                      <p className="mt-2 break-all text-xs text-slate-600">Email: {credentials.email}</p>
+                      <p className="mt-1 text-xs text-slate-600">Password: {credentials.password}</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEmail(credentials.email);
+                          setPassword(credentials.password);
+                          setError("");
+                        }}
+                        className="mt-3 w-full rounded-lg border border-[#DCE9D3] px-3 py-2 text-xs font-bold text-[#245A1F] hover:bg-[#F6F8F4]"
+                      >
+                        Fill {label} login
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="mt-3 rounded-xl bg-[#F6F8F4] p-4 text-sm">
+              <p className="font-bold text-[#0F2E12]">Administrator access</p>
+              <p className="mt-2 text-slate-600">Sign in with an authorized administrator account.</p>
+            </div>
+          </>
         )}
 
         <p className="mt-6 text-center text-sm text-slate-500">
@@ -164,7 +196,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           </Link>
         </p>
         <p className="mt-5 border-t border-slate-100 pt-4 text-xs leading-5 text-slate-400">
-          Account data is stored in this browser. For your security, use a unique password.
+          {isRegister
+            ? "Account data is stored in this browser. For your security, use a unique password."
+            : "Shared demo credentials are for presentation use only; do not use them for personal information."}
         </p>
       </div>
     </div>

@@ -53,6 +53,28 @@ export const DEMO_SESSION_RESET_EVENT = "agrilinc-demo-session-reset";
 const SERVER_SNAPSHOT = "__agrilinc_server_snapshot__";
 const DEMO_ADMIN_EMAIL = "admin@agrilinc.demo";
 const DEMO_ADMIN_PASSWORD = "AgrilincDemo2026!";
+export const demoAccountCredentials = {
+  buyer: { email: "buyer@agrilinc.demo", password: "BuyerDemo2026!" },
+  farmer: { email: "farmer@agrilinc.demo", password: "FarmerDemo2026!" },
+} as const;
+const DEMO_ACCOUNTS: Array<Account & { password: string }> = [
+  {
+    id: "agrilinc-demo-buyer",
+    name: "AGRILINC Demo Buyer",
+    email: demoAccountCredentials.buyer.email,
+    role: "buyer",
+    approval: null,
+    password: demoAccountCredentials.buyer.password,
+  },
+  {
+    id: "agrilinc-demo-farmer",
+    name: "AGRILINC Demo Farmer",
+    email: demoAccountCredentials.farmer.email,
+    role: "farmer",
+    approval: "approved",
+    password: demoAccountCredentials.farmer.password,
+  },
+];
 const EMPTY_STATE: AuthState = { accounts: [], currentUser: null, retiredEmails: [] };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -169,6 +191,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { ok: true, account: adminAccount };
     }
 
+    const demoAccount = DEMO_ACCOUNTS.find(
+      (item) => item.email === normalizedEmail && item.password === password,
+    );
+    if (!savedAccount && demoAccount) {
+      const { password: demoPassword, ...account } = demoAccount;
+      const storedAccount: StoredAccount = {
+        ...account,
+        passwordHash: await hashPassword(demoPassword),
+      };
+      saveState({
+        ...state,
+        accounts: [...state.accounts, storedAccount],
+        currentUser: account,
+      });
+      return { ok: true, account };
+    }
+
     if (!savedAccount || savedAccount.passwordHash !== await hashPassword(password)) {
       return { ok: false, error: "Email or password is incorrect." };
     }
@@ -190,7 +229,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (state.retiredEmails.includes(email)) {
       return { ok: false, error: "This account was deleted after logout and this email cannot be reused." };
     }
-    if (email === DEMO_ADMIN_EMAIL || state.accounts.some((item) => item.email === email)) {
+    if (
+      email === DEMO_ADMIN_EMAIL ||
+      DEMO_ACCOUNTS.some((item) => item.email === email) ||
+      state.accounts.some((item) => item.email === email)
+    ) {
       return { ok: false, error: "An account with this email already exists." };
     }
 
