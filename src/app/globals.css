@@ -12,6 +12,7 @@ a, button, input, select, textarea { transition:.2s ease; }
 .btn-back:focus-visible { outline:3px solid rgba(110,154,71,.35); outline-offset:2px; }
 .section { max-width:1280px; margin-inline:auto; padding-inline:20px; }
 .field { width:100%; border:1px solid #dfe7dc; border-radius:10px; background:white; padding:12px 14px; outline:none; }
+.field.search-field { padding-left:44px; }
 .field:focus { border-color:#6E9A47; box-shadow:0 0 0 3px rgba(110,154,71,.12); }
 @keyframes photo-analysis-scan { from { transform:translateY(-110%); } to { transform:translateY(420%); } }
 .photo-analysis-scan { animation:photo-analysis-scan 1.8s ease-in-out infinite; }

@@ -54,8 +54,8 @@ function MarketplaceContent() {
           <div className="relative overflow-hidden rounded-[22px] bg-[#DDEAD2] p-7 md:p-9"><div className="relative z-10 max-w-lg"><p className="text-sm font-bold text-[#245A1F]">Farmer supply network</p><h1 className="mt-2 text-3xl font-black text-[#0F2E12]">Modern Circular Agriculture in One Platform</h1><a href="/farmer" className="btn-primary mt-5">List your waste</a></div></div>
           <div className="rounded-[22px] bg-[#245A1F] p-7 text-white"><p className="text-sm font-bold text-[#A9C78B]">Pilot focus</p><h2 className="mt-2 text-2xl font-black">West Java Rice Straw</h2><p className="mt-3 text-sm text-white/70">Verified farmers and buyers across 5 key regencies.</p></div>
         </div>
-        <div className="mt-6 flex flex-col gap-3 rounded-[18px] bg-white p-4 shadow-sm md:flex-row">
-          <label className="relative flex-1"><Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18}/><input value={search} onChange={(e)=>setSearch(e.target.value)} className="field pl-11" placeholder="Search residue, supplier, or location"/></label>
+        <div className="mt-6 grid grid-cols-1 gap-3 rounded-[18px] bg-white p-4 shadow-sm md:grid-cols-[minmax(0,1fr)_13rem]">
+          <label className="relative flex-1"><Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18}/><input value={search} onChange={(e)=>setSearch(e.target.value)} className="field search-field" placeholder="Search residue, supplier, or location"/></label>
           <select value={sort} onChange={(e)=>setSort(e.target.value)} className="field md:w-52"><option>Newest</option><option>Price: Low to High</option><option>Highest Rated</option></select>
         </div>
         <div className="mt-5 flex flex-wrap gap-2">
