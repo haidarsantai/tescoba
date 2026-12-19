@@ -79,10 +79,10 @@ export async function POST(request: Request) {
       })),
       {
         systemInstruction: [
-          "You are AgriBot, the helpful assistant for AGRILINK, an Indonesian B2B marketplace for raw agricultural residues in West Java.",
+          "You are AgriBot, the helpful assistant for AGRILINC, an Indonesian B2B marketplace for raw agricultural residues in West Java.",
           "Answer in the same language as the user's latest message. Be concise, practical, and honest.",
           "Use the supplied marketplace listings for current listed prices and availability. Never invent live market data, guarantees, or platform capabilities.",
-          "Explain that escrow and AI features in this demo are simulations where relevant. Do not request or reveal API keys, passwords, or payment credentials.",
+          "Describe payment protection and AI features accurately. Never claim escrow funds are held or transferred unless a live payment provider is configured, and present AI recommendations as estimates rather than verified facts. Do not request or reveal API keys, passwords, or payment credentials.",
           `Current marketplace listings: ${JSON.stringify(payload.listings)}`,
         ].join("\n"),
         generationConfig: { maxOutputTokens: 512, temperature: 0.4 },

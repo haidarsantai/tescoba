@@ -4,16 +4,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Heart, MapPin, Star } from "lucide-react";
-import type { Product } from "@/data/mockData";
-import { useAgriLink } from "@/context/AgriLinkContext";
+import { getAverageRating, type Product } from "@/data/mockData";
+import { useAgrilinc } from "@/context/AgrilincContext";
 import { useAuth } from "@/context/AuthContext";
 import { normalizeWestJavaArea } from "@/data/westJavaLocations";
 
 export function ProductCard({ product }: { product: Product }) {
   const router = useRouter();
-  const { wishlist, toggleWishlist } = useAgriLink();
+  const { wishlist, toggleWishlist } = useAgrilinc();
   const { account } = useAuth();
   const saved = wishlist.includes(product.id);
+  const rating = getAverageRating(product.reviews, product.rating);
   const handleWishlist = () => {
     if (!account) {
       const returnTo = `${window.location.pathname}${window.location.search}`;
@@ -38,7 +39,10 @@ export function ProductCard({ product }: { product: Product }) {
         <p className="mt-2 text-sm text-slate-500">{product.supplier}</p>
         <div className="mt-3 flex items-center justify-between text-sm">
           <span className="flex items-center gap-1 text-slate-500"><MapPin size={14} />{normalizeWestJavaArea(product.location)}</span>
-          <span className="flex items-center gap-1 font-bold"><Star size={14} fill="#F6C453" color="#F6C453" />{product.rating}</span>
+          <span className="flex items-center gap-1 font-bold" aria-label={`${rating.toFixed(1)} out of 5 stars from ${product.reviews.length} reviews`}>
+            <Star size={14} fill="#F6C453" color="#F6C453" />{rating.toFixed(1)}
+            <span className="font-normal text-slate-400">({product.reviews.length})</span>
+          </span>
         </div>
         <div className="mt-5 flex items-end justify-between">
           <div><p className="text-xs text-slate-400">Price per kg</p><p className="font-black text-[#245A1F]">Rp {Math.round(product.price/1000).toLocaleString("id-ID")}</p></div>

@@ -1,22 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { Heart, Leaf, Menu, ShoppingCart, X } from "lucide-react";
+import Image from "next/image";
+import { Heart, Menu, ShoppingCart, X } from "lucide-react";
 import { useState } from "react";
-import { useAgriLink } from "@/context/AgriLinkContext";
+import { useAgrilinc } from "@/context/AgrilincContext";
 import { useAuth } from "@/context/AuthContext";
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
-  const { wishlist, cart } = useAgriLink();
+  const { wishlist, cart } = useAgrilinc();
   const { account } = useAuth();
   const cartCount = cart.length;
   return (
     <header className="sticky top-0 z-40 border-b border-slate-100 bg-white/95 backdrop-blur">
       <div className="relative mx-auto flex h-[76px] max-w-7xl items-center justify-between px-5">
-        <Link href="/" className="flex items-center gap-2 text-xl font-black text-[#0F2E12]">
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-[#A9C78B]"><Leaf size={20} /></span>
-          AGRILINK
+        <Link href="/" className="flex items-center">
+          <Image src="/images/agrilinc-logo.png" alt="AGRILINC" width={448} height={124} className="h-9 w-auto" />
         </Link>
         <nav className="hidden items-center gap-8 text-sm font-semibold text-slate-600 lg:flex">
           <Link href="/">Home</Link><Link href="/marketplace">Marketplace</Link>

@@ -2,14 +2,20 @@
 
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { MessageCircle, Send, Sparkles, X } from "lucide-react";
-import { useAgriLink } from "@/context/AgriLinkContext";
+import { useAgrilinc } from "@/context/AgrilincContext";
+import { DEMO_SESSION_RESET_EVENT } from "@/context/AuthContext";
 
 const prompts = [
-  "What is AgriLink?",
+  "What is Agrilinc?",
   "How does escrow work?",
   "Current rice straw price?",
   "How do farmers list waste?",
 ];
+
+const WELCOME_MESSAGE = {
+  from: "bot" as const,
+  text: "Hi! I’m AgriBot. What can I help you find today?",
+};
 
 function inlineMarkdown(text: string): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map((part, index) => {
@@ -53,18 +59,30 @@ function MessageContent({ text }: { text: string }) {
 }
 
 export function AgriBotWidget() {
-  const { products } = useAgriLink();
+  const { products } = useAgrilinc();
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<{ from: "bot" | "user"; text: string }[]>([
-    { from: "bot", text: "Hi! I’m AgriBot. What can I help you find today?" }
-  ]);
+  const [messages, setMessages] = useState<{ from: "bot" | "user"; text: string }[]>([WELCOME_MESSAGE]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const latestMessageRef = useRef<HTMLDivElement>(null);
+  const requestControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     latestMessageRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, sending]);
+
+  useEffect(() => {
+    const resetSession = () => {
+      requestControllerRef.current?.abort();
+      requestControllerRef.current = null;
+      setMessages([WELCOME_MESSAGE]);
+      setInput("");
+      setSending(false);
+      setOpen(false);
+    };
+    window.addEventListener(DEMO_SESSION_RESET_EVENT, resetSession);
+    return () => window.removeEventListener(DEMO_SESSION_RESET_EVENT, resetSession);
+  }, []);
 
   const send = async (text: string) => {
     const message = text.trim();
@@ -74,11 +92,14 @@ export function AgriBotWidget() {
     setMessages(conversation);
     setInput("");
     setSending(true);
+    const controller = new AbortController();
+    requestControllerRef.current = controller;
 
     try {
       const response = await fetch("/api/gemini/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           messages: conversation.slice(-20).map((item) => ({
             role: item.from === "bot" ? "model" : "user",
@@ -90,12 +111,14 @@ export function AgriBotWidget() {
         }),
       });
       const result = await response.json() as { text?: string; error?: string };
+      if (controller.signal.aborted) return;
       const answer = result.text;
       if (!response.ok || !answer) {
         throw new Error(result.error || "AgriBot could not answer right now.");
       }
       setMessages((current) => [...current, { from: "bot", text: answer }]);
     } catch (error) {
+      if (controller.signal.aborted) return;
       setMessages((current) => [
         ...current,
         {
@@ -104,7 +127,10 @@ export function AgriBotWidget() {
         },
       ]);
     } finally {
-      setSending(false);
+      if (requestControllerRef.current === controller) {
+        requestControllerRef.current = null;
+        setSending(false);
+      }
     }
   };
   return (

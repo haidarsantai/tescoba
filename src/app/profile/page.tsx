@@ -4,14 +4,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, LogOut, PackageCheck, UserRound } from "lucide-react";
-import { useAgriLink } from "@/context/AgriLinkContext";
+import { useAgrilinc } from "@/context/AgrilincContext";
 import { useAuth, type Account } from "@/context/AuthContext";
 import { quantityLabel } from "@/lib/product-units";
 
-function ProfileContent({ account }: { account: Account }) {
+function ProfileContent({
+  account,
+  onLoggingOutChange,
+}: {
+  account: Account;
+  onLoggingOutChange: (loggingOut: boolean) => void;
+}) {
   const router = useRouter();
   const { updateProfile, logout } = useAuth();
-  const { orders } = useAgriLink();
+  const { orders } = useAgrilinc();
   const [name, setName] = useState(account.name);
   const [email, setEmail] = useState(account.email);
   const [currentPassword, setCurrentPassword] = useState("");
@@ -55,7 +61,14 @@ function ProfileContent({ account }: { account: Account }) {
   };
 
   const handleLogout = () => {
-    logout();
+    setError("");
+    onLoggingOutChange(true);
+    const logoutError = logout();
+    if (logoutError) {
+      onLoggingOutChange(false);
+      setError(logoutError);
+      return;
+    }
     router.replace("/");
   };
 
@@ -105,6 +118,9 @@ function ProfileContent({ account }: { account: Account }) {
             <button type="button" onClick={handleLogout} className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-red-200 px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50">
               <LogOut size={16} />Log out
             </button>
+            <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+              Logging out permanently deletes this account, its listings, reviews, cart, wishlist, and transaction history. This email cannot be registered again.
+            </p>
           </section>
 
           <section className="rounded-[22px] bg-white p-6">
@@ -152,11 +168,14 @@ function ProfileContent({ account }: { account: Account }) {
 export default function ProfilePage() {
   const { account, ready } = useAuth();
   const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
-    if (ready && !account) router.replace(`/login?next=${encodeURIComponent("/profile")}`);
-  }, [account, ready, router]);
+    if (ready && !account && !loggingOut) {
+      router.replace(`/login?next=${encodeURIComponent("/profile")}`);
+    }
+  }, [account, loggingOut, ready, router]);
 
   if (!ready || !account) return <div className="section py-20 text-slate-500">Checking account...</div>;
-  return <ProfileContent key={account.id} account={account} />;
+  return <ProfileContent key={account.id} account={account} onLoggingOutChange={setLoggingOut} />;
 }

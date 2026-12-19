@@ -1,4 +1,4 @@
-# AGRILINK
+# AGRILINC
 
 Demo B2B marketplace for agricultural residue, connecting farmers and businesses through transparent listings, checkout, and logistics.
 

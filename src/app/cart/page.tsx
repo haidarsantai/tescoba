@@ -3,10 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
-import { useAgriLink } from "@/context/AgriLinkContext";
+import { useAgrilinc } from "@/context/AgrilincContext";
 import { useAuth } from "@/context/AuthContext";
 import {
-  minimumQuantity,
+  minimumOrderQuantityKg,
   productStockKg,
   quantityFromKg,
   quantityLabel,
@@ -14,7 +14,7 @@ import {
 } from "@/lib/product-units";
 
 export default function CartPage() {
-  const { products, cart, ready, setCartQuantity, removeFromCart } = useAgriLink();
+  const { products, cart, ready, setCartQuantity, removeFromCart } = useAgrilinc();
   const { account } = useAuth();
   const items = cart.flatMap((item) => {
     const product = products.find((candidate) => candidate.id === item.productId);
@@ -22,7 +22,10 @@ export default function CartPage() {
   });
   const subtotal = items.reduce((total, item) => total + item.product.price * item.quantityKg / 1000, 0);
   const hasUnavailableItems = items.some(
-    (item) => item.product.status === "Sold" || item.quantityKg > productStockKg(item.product),
+    (item) =>
+      item.product.status === "Sold" ||
+      item.quantityKg > productStockKg(item.product) ||
+      item.quantityKg < minimumOrderQuantityKg(item.product, item.unit),
   );
   const buyerRequired = Boolean(account && account.role !== "buyer");
 
@@ -50,7 +53,9 @@ export default function CartPage() {
                 const { product, quantityKg, unit } = item;
                 const sold = product.status === "Sold";
                 const quantity = quantityFromKg(quantityKg, unit);
-                const minimum = minimumQuantity(product, unit);
+                const minimumOrderKg = minimumOrderQuantityKg(product, unit);
+                const minimum = quantityFromKg(minimumOrderKg, unit);
+                const belowMinimum = quantityKg < minimumOrderKg;
                 return (
                   <article key={product.id} className="flex flex-col gap-4 rounded-[20px] bg-white p-5 sm:flex-row">
                     <div className="relative h-32 w-full shrink-0 overflow-hidden rounded-xl sm:w-36">
@@ -62,6 +67,7 @@ export default function CartPage() {
                         <Link href={`/marketplace/${product.id}`} className="mt-1 block font-black text-[#0F2E12] hover:text-[#245A1F]">{product.name}</Link>
                           <p className="mt-1 text-sm text-slate-500">{product.supplier} · {product.location}</p>
                           <p className="mt-2 font-bold text-[#245A1F]">Rp {Math.round(unitPrice(product, unit)).toLocaleString("id-ID")} / {unit === "kg" ? "kg" : "ton"}</p>
+                          {belowMinimum && <p className="mt-2 text-sm font-bold text-red-700">Minimum order is {quantityLabel(minimum, unit)}. Increase quantity before checkout.</p>}
                           {(sold || quantityKg > productStockKg(product)) && <p className="mt-2 text-sm font-bold text-red-700">This listing is no longer available in the requested quantity. Update or remove it before checkout.</p>}
                       </div>
                       <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
@@ -110,7 +116,7 @@ export default function CartPage() {
                 <p className="mt-4 text-sm text-slate-500">Log in as a Buyer to continue to checkout.</p>
               ) : hasUnavailableItems || buyerRequired ? (
                 <button disabled className="mt-6 w-full cursor-not-allowed rounded-lg bg-slate-300 px-4 py-3 text-sm font-extrabold text-slate-600">
-                  {hasUnavailableItems ? "Update unavailable items to continue" : "Buyer account required"}
+                  {hasUnavailableItems ? "Update cart quantities to continue" : "Buyer account required"}
                 </button>
               ) : (
                 <Link href="/checkout?cart=1" className="btn-primary mt-6 w-full">Proceed to Checkout</Link>

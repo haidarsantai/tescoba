@@ -9,7 +9,8 @@ import {
 } from "react";
 import { products as seedProducts, type Product, type Review } from "@/data/mockData";
 import {
-  minimumQuantity,
+  MINIMUM_ORDER_KG,
+  minimumOrderQuantityKg,
   productStockKg,
   quantityToKg,
   type QuantityUnit,
@@ -59,13 +60,13 @@ type ContextValue = StoreData & {
 };
 
 const STORAGE_KEYS = {
-  products: "agrilink-products",
-  wishlist: "agrilink-wishlist",
-  cart: "agrilink-cart",
-  orders: "agrilink-orders",
+  products: "agrilinc-products",
+  wishlist: "agrilinc-wishlist",
+  cart: "agrilinc-cart",
+  orders: "agrilinc-orders",
 } as const;
-const CHANGE_EVENT = "agrilink-store-change";
-const SERVER_SNAPSHOT = "__agrilink_store_server_snapshot__";
+const CHANGE_EVENT = "agrilinc-store-change";
+const SERVER_SNAPSHOT = "__agrilinc_store_server_snapshot__";
 const Context = createContext<ContextValue | null>(null);
 
 function subscribe(callback: () => void) {
@@ -97,6 +98,19 @@ function parseArray(value: string | null, label: string): unknown[] {
   return parsed;
 }
 
+function includeSeedReviews(products: Product[]): Product[] {
+  return products.map((product) => {
+    const seedProduct = seedProducts.find((seed) => seed.id === product.id);
+    if (!seedProduct) return product;
+
+    const savedReviewIds = new Set(product.reviews.map((review) => review.id));
+    const missingReviews = seedProduct.reviews.filter((review) => !savedReviewIds.has(review.id));
+    return missingReviews.length
+      ? { ...product, reviews: [...missingReviews, ...product.reviews] }
+      : product;
+  });
+}
+
 function parseCart(value: string | null): CartItem[] {
   return parseArray(value, "cart").map((item) => {
     if (!item || typeof item !== "object" || !("productId" in item) || typeof item.productId !== "string") {
@@ -125,7 +139,7 @@ function parseSnapshot(snapshot: string): StoreData {
     throw new Error("Saved marketplace data has an invalid shape.");
   }
   const [savedProducts, savedWishlist, savedCart, savedOrders] = values as Array<string | null>;
-  const products = parseArray(savedProducts, "product") as Product[];
+  const products = includeSeedReviews(parseArray(savedProducts, "product") as Product[]);
   const wishlist = parseArray(savedWishlist, "wishlist");
   if (!wishlist.every((item) => typeof item === "string")) {
     throw new Error("Saved wishlist data is invalid.");
@@ -146,7 +160,44 @@ function saveValues(values: Partial<Record<keyof typeof STORAGE_KEYS, unknown>>)
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
-export function AgriLinkProvider({ children }: { children: ReactNode }) {
+export function resetAccountDemoData(account: { id: string; name: string }) {
+  const savedProducts = localStorage.getItem(STORAGE_KEYS.products);
+  const products = savedProducts
+    ? parseArray(savedProducts, "product") as Product[]
+    : seedProducts;
+  const ownedProducts = products.filter((product) =>
+    product.ownerId === account.id ||
+    (!product.ownerId && product.id.startsWith("listing-") && product.supplier === account.name),
+  );
+  const ownedProductIds = new Set(ownedProducts.map((product) => product.id));
+  const orders = parseArray(localStorage.getItem(STORAGE_KEYS.orders), "order") as DemoOrder[];
+  const remainingProducts = products
+    .filter((product) => !ownedProductIds.has(product.id))
+    .map((product) => ({
+      ...product,
+      reviews: product.reviews
+        .filter((review) =>
+          review.reviewerId !== account.id &&
+          (review.reviewerId !== undefined || review.name !== account.name),
+        )
+        .map((review) => ({
+          ...review,
+          helpfulBy: review.helpfulBy?.filter((voterId) => voterId !== account.id),
+        })),
+    }));
+
+  saveValues({
+    products: remainingProducts,
+    wishlist: [],
+    cart: [],
+    orders: orders.filter((order) =>
+      order.buyerId !== account.id &&
+      !order.items.some((item) => ownedProductIds.has(item.productId)),
+    ),
+  });
+}
+
+export function AgrilincProvider({ children }: { children: ReactNode }) {
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const data = useMemo(() => parseSnapshot(snapshot), [snapshot]);
 
@@ -184,7 +235,8 @@ export function AgriLinkProvider({ children }: { children: ReactNode }) {
     const product = data.products.find((item) => item.id === productId);
     if (!product || product.status === "Sold" || product.stock < 1) return false;
     const stockKg = productStockKg(product);
-    const minimumOrderKg = quantityToKg(minimumQuantity(product, unit), unit);
+    if (stockKg < MINIMUM_ORDER_KG) return false;
+    const minimumOrderKg = minimumOrderQuantityKg(product, unit);
     const requestedQuantityKg = quantityToKg(quantity, unit);
     const quantityKg = Math.min(stockKg, Math.max(minimumOrderKg, requestedQuantityKg));
     const existing = data.cart.find((item) => item.productId === productId);
@@ -202,7 +254,8 @@ export function AgriLinkProvider({ children }: { children: ReactNode }) {
     const product = data.products.find((item) => item.id === productId);
     if (!product || product.status === "Sold" || product.stock < 1) return;
     const stockKg = productStockKg(product);
-    const minimumOrderKg = quantityToKg(minimumQuantity(product, unit), unit);
+    if (stockKg < MINIMUM_ORDER_KG) return;
+    const minimumOrderKg = minimumOrderQuantityKg(product, unit);
     const requestedQuantityKg = quantityToKg(quantity, unit);
     const quantityKg = Math.min(stockKg, Math.max(minimumOrderKg, requestedQuantityKg));
     saveValues({
@@ -221,6 +274,15 @@ export function AgriLinkProvider({ children }: { children: ReactNode }) {
 
   const createOrder = (order: Omit<DemoOrder, "id" | "createdAt">) => {
     if (!data.ready) throw new Error("Marketplace data is still loading.");
+    const invalidItem = order.items.some((item) => {
+      const product = data.products.find((candidate) => candidate.id === item.productId);
+      return !product ||
+        product.status === "Sold" ||
+        !Number.isFinite(item.quantityKg) ||
+        item.quantityKg < MINIMUM_ORDER_KG ||
+        item.quantityKg > productStockKg(product);
+    });
+    if (invalidItem) throw new Error("Each order item must meet the 100 kg minimum and available stock.");
     const created: DemoOrder = {
       ...order,
       id: `AGL-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
@@ -282,8 +344,8 @@ export function AgriLinkProvider({ children }: { children: ReactNode }) {
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
-export function useAgriLink() {
+export function useAgrilinc() {
   const value = useContext(Context);
-  if (!value) throw new Error("useAgriLink must be used within AgriLinkProvider");
+  if (!value) throw new Error("useAgrilinc must be used within AgrilincProvider");
   return value;
 }

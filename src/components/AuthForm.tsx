@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { demoAdminCredentials, useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/context/AuthContext";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
@@ -56,7 +56,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       setError(
         submitError instanceof Error
           ? submitError.message
-          : "Could not save your demo account. Please try again.",
+          : "Could not save your account. Please try again.",
       );
     } finally {
       setSubmitting(false);
@@ -67,7 +67,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     <div className="mx-auto max-w-md px-5 py-16">
       <div className="rounded-[24px] border border-slate-100 bg-white p-7 shadow-[0_12px_42px_rgba(15,46,18,.07)] md:p-9">
         <p className="text-sm font-bold uppercase tracking-wider text-[#6E9A47]">
-          AGRILINK account
+          AGRILINC account
         </p>
         <h1 className="mt-2 text-3xl font-black text-[#0F2E12]">
           {isRegister ? "Create your account" : "Welcome back"}
@@ -149,14 +149,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
         {mode === "login" && (
           <div className="mt-6 rounded-xl bg-[#F6F8F4] p-4 text-sm">
-            <p className="font-bold text-[#0F2E12]">Demo admin approval access</p>
-            <p className="mt-2 text-slate-600">Email: {demoAdminCredentials.email}</p>
-            <p className="text-slate-600">Password: {demoAdminCredentials.password}</p>
+            <p className="font-bold text-[#0F2E12]">Administrator access</p>
+            <p className="mt-2 text-slate-600">Sign in with an authorized administrator account.</p>
           </div>
         )}
 
         <p className="mt-6 text-center text-sm text-slate-500">
-          {isRegister ? "Already have an account?" : "New to AGRILINK?"}{" "}
+          {isRegister ? "Already have an account?" : "New to AGRILINC?"}{" "}
           <Link
             href={switchPath}
             className="font-bold text-[#245A1F]"
@@ -165,7 +164,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           </Link>
         </p>
         <p className="mt-5 border-t border-slate-100 pt-4 text-xs leading-5 text-slate-400">
-          Demo accounts are stored in this browser only. Do not reuse a real password.
+          Account data is stored in this browser. For your security, use a unique password.
         </p>
       </div>
     </div>

@@ -14,12 +14,13 @@ import {
   Star,
   ThumbsUp,
 } from "lucide-react";
-import { useAgriLink } from "@/context/AgriLinkContext";
+import { useAgrilinc } from "@/context/AgrilincContext";
 import { useAuth } from "@/context/AuthContext";
-import { moistureCondition, type Review } from "@/data/mockData";
+import { getAverageRating, moistureCondition, type Review } from "@/data/mockData";
 import { normalizeWestJavaArea } from "@/data/westJavaLocations";
 import {
-  minimumQuantity,
+  MINIMUM_ORDER_KG,
+  minimumOrderQuantityKg,
   productStockKg,
   quantityFromKg,
   quantityLabel,
@@ -40,7 +41,7 @@ function ProductDetailContent() {
     addToCart,
     addReview,
     toggleReviewHelpful,
-  } = useAgriLink();
+  } = useAgrilinc();
   const { account } = useAuth();
   const product = products.find((item) => item.id === params.id);
   const [unit, setUnit] = useState<QuantityUnit>("tonne");
@@ -52,9 +53,7 @@ function ProductDetailContent() {
   const saved = product ? wishlist.includes(product.id) : false;
   const reviews = product ? product.reviews : EMPTY_REVIEWS;
   const score = useMemo(
-    () => reviews.length
-      ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
-      : product?.rating || 0,
+    () => getAverageRating(reviews, product?.rating || 0),
     [product?.rating, reviews],
   );
   const ratingCounts = useMemo(
@@ -74,10 +73,12 @@ function ProductDetailContent() {
     );
   }
 
-  const minOrder = minimumQuantity(product, unit);
+  const minimumOrderKg = minimumOrderQuantityKg(product, unit);
+  const minOrder = quantityFromKg(minimumOrderKg, unit);
   const stockQuantity = quantityFromKg(productStockKg(product), unit);
   const qty = Math.min(stockQuantity, Math.max(minOrder, requestedQty));
   const outOfStock = product.status === "Sold" || product.stock < 1;
+  const belowMinimumStock = productStockKg(product) < MINIMUM_ORDER_KG;
 
   const handleWishlist = () => {
     if (!account) {
@@ -103,7 +104,12 @@ function ProductDetailContent() {
   const handleReviewSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!name.trim() || !comment.trim()) return;
-    addReview(product.id, { name: name.trim(), rating, comment: comment.trim() });
+    addReview(product.id, {
+      name: name.trim(),
+      rating,
+      comment: comment.trim(),
+      reviewerId: account?.id,
+    });
     setName("");
     setRating(5);
     setComment("");
@@ -188,6 +194,8 @@ function ProductDetailContent() {
               <>
                 <p className="font-black text-[#0F2E12]">Purchase quantity</p>
                 <p className="mt-1 text-xs text-slate-500">Stock: {quantityLabel(stockQuantity, unit)}</p>
+                <p className="mt-1 text-xs text-slate-500">Minimum order: {quantityLabel(minOrder, unit)}</p>
+                {belowMinimumStock && <p className="mt-3 text-sm font-semibold text-red-700">Available stock is below the 100 kg minimum order.</p>}
                 <div className="mt-4 flex items-center rounded-xl border p-2">
                   <button
                     onClick={() => changeQuantity(qty - 1)}
@@ -219,7 +227,7 @@ function ProductDetailContent() {
                         aria-pressed={unit === option}
                         onClick={() => {
                           setUnit(option);
-                          setRequestedQty(minimumQuantity(product, option));
+                          setRequestedQty(quantityFromKg(minimumOrderQuantityKg(product, option), option));
                           setCartNotice("");
                         }}
                         className={`rounded-md px-2 py-1.5 text-xs font-bold ${unit === option ? "bg-[#245A1F] text-white" : "text-slate-600"}`}
@@ -227,17 +235,18 @@ function ProductDetailContent() {
                     ))}
                   </div>
                 </div>
-                {unit === "kg" && <p className="mt-2 text-xs text-slate-500">Small orders below the listed minimum are available by kilogram.</p>}
+                {unit === "kg" && <p className="mt-2 text-xs text-slate-500">Smaller orders are available by kilogram, with a 100 kg minimum.</p>}
                 <div className="mt-5 flex justify-between">
                   <span className="text-slate-500">Subtotal</span>
                   <strong>Rp {Math.round(unitPrice(product, unit) * qty).toLocaleString("id-ID")}</strong>
                 </div>
-                <button onClick={handleAddToCart} disabled={!ready} className="btn-outline mt-5 w-full disabled:cursor-not-allowed disabled:opacity-50">
+                <button onClick={handleAddToCart} disabled={!ready || belowMinimumStock} className="btn-outline mt-5 w-full disabled:cursor-not-allowed disabled:opacity-50">
                   <ShoppingCart size={17} className="mr-2" />Add to Cart
                 </button>
                 <button
                   onClick={() => router.push(`/checkout?product=${product.id}&qty=${qty}&unit=${unit}`)}
-                  className="btn-primary mt-3 w-full"
+                  disabled={belowMinimumStock}
+                  className="btn-primary mt-3 w-full disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Buy Now
                 </button>
@@ -306,9 +315,9 @@ function ProductDetailContent() {
                         type="button"
                         aria-pressed={liked}
                         onClick={() => toggleReviewHelpful(product.id, review.id, account?.id || "guest")}
-                        className={`mt-3 inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold ${liked ? "border-[#A9C78B] bg-[#F0F6E9] text-[#245A1F]" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}
+                        className={`mt-3 flex w-fit items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold ${liked ? "border-[#A9C78B] bg-[#F0F6E9] text-[#245A1F]" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}
                       >
-                        <ThumbsUp size={15} />Ulasan ini membantu
+                        <ThumbsUp size={15} />Helpful
                         <span className="rounded-full bg-white px-2 py-0.5 text-xs">{helpfulBy.length}</span>
                       </button>
                     </article>

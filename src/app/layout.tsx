@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import { AgriLinkProvider } from "@/context/AgriLinkContext";
+import { AgrilincProvider } from "@/context/AgrilincContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
@@ -10,7 +10,7 @@ import { AgriBotWidget } from "@/components/AgriBotWidget";
 const inter = Inter({ variable: "--font-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "AGRILINK — Agricultural Residue Marketplace",
+  title: "AGRILINC — Agricultural Residue Marketplace",
   description: "Connecting farmers and industries through verified agricultural residue supply.",
 };
 
@@ -22,12 +22,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full">
         <AuthProvider>
-          <AgriLinkProvider>
+          <AgrilincProvider>
             <Navbar />
             <main>{children}</main>
             <Footer />
             <AgriBotWidget />
-          </AgriLinkProvider>
+          </AgrilincProvider>
         </AuthProvider>
       </body>
     </html>

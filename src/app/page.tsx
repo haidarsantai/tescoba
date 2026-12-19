@@ -6,22 +6,28 @@ import { ImpactMetrics } from "@/components/ImpactMetrics";
 export default function Home() {
   const articles = [
     {
-      title: "AGRILINK bekerja sama dengan kelompok tani",
-      body: "Cerita simulasi tentang kolaborasi kelompok tani di Jawa Barat untuk mempertemukan residu pertanian dengan pembeli industri.",
-      image: "/images/hero-farmer.png",
-      imageAlt: "Petani memegang hasil panen",
+      category: "Partnership",
+      title: "Agrilinc Partners with Local Farmer Groups to Turn Harvest Waste into Income",
+      body: "Through direct collaboration with smallholder cooperatives in West Java, Agrilinc helps farmers list raw agricultural residues like rice straw and rice husks transparently—turning post-harvest waste into a reliable new revenue stream instead of open burning.",
+      image: "/images/article-partnership.jpeg",
+      imageAlt: "Agrilinc team meeting with a local farmer in a harvested rice field",
+      imageClassName: "object-cover object-top",
     },
     {
-      title: "Pengusaha mengapresiasi pasokan AGRILINK",
-      body: "Dalam cerita demo ini, pelaku usaha mengapresiasi informasi stok dan kualitas yang lebih transparan.",
-      image: "/images/rice-straw.jpg",
-      imageAlt: "Residu jerami padi yang telah dikumpulkan",
+      category: "Industry Voices",
+      title: "Local Businesses Applaud Agrilinc for Building a Reliable Residue Supply Chain",
+      body: "Industrial buyers and agribusiness partners praise Agrilinc’s structured verification, clear pricing, and integrated logistics—making it significantly easier to source consistent raw biomass and organic materials directly from farmers.",
+      image: "/images/article-industry-voices.jpeg",
+      imageAlt: "Agrilinc team inspecting rice straw bales at a warehouse",
+      imageClassName: "object-cover",
     },
     {
-      title: "Simulasi: pemerintah dan KDM apresiasi pemberdayaan",
-      body: "Artikel fiktif untuk demo—bukan berita nyata—tentang apresiasi terhadap upaya pemberdayaan petani dan pemanfaatan residu.",
-      image: "/images/hero-farmer.png",
-      imageAlt: "Petani membawa hasil pertanian",
+      category: "Public Impact",
+      title: "West Java Government Commends Agrilinc for Empowering Rural Farmers",
+      body: "Recognizing its role in reducing open burning and supporting farmer welfare, local government leadership highlighted Agrilinc as a practical circular-economy model that empowers rural communities across West Java.",
+      image: "/images/article-public-impact.jpeg",
+      imageAlt: "Agrilinc meeting with West Java government representatives and local farmers",
+      imageClassName: "object-cover object-top",
     },
   ];
   const categories = [
@@ -39,9 +45,13 @@ export default function Home() {
   ] as const;
   return (
     <>
+      <div className="bg-[#0F2E12] text-[#F6F8F4]">
+        <div className="section flex min-h-12 items-center justify-center py-3 text-sm font-bold">
+          <span>Everything in one link, Agrilinc</span>
+        </div>
+      </div>
       <section className="section grid min-h-[560px] items-center gap-10 py-14 lg:grid-cols-2">
         <div>
-          <span className="inline-flex items-center gap-2 rounded-full bg-[#F0F5EC] px-4 py-2 text-sm font-bold text-[#245A1F]"><Leaf size={16}/> Everything in one link, Agrilink</span>
           <p className="mt-4 text-sm font-semibold text-[#6E9A47]">West Java circular supply pilot</p>
           <h1 className="mt-7 max-w-xl text-5xl font-black leading-[1.05] text-[#0F2E12] md:text-6xl">Linking Agricultural Waste to Value.</h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">Indonesia&apos;s B2B marketplace for raw agricultural residues. Verified supply, transparent pricing, and reliable logistics.</p>
@@ -50,28 +60,28 @@ export default function Home() {
             <Link href="/farmer" className="btn-outline">List Your Waste</Link>
           </div>
         </div>
-        <div className="relative h-[500px]"><Image src="/images/hero-farmer.png" alt="Indonesian farmer holding agricultural produce" fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-contain"/></div>
+        <div className="relative h-[500px]"><Image src="/images/hero-farmer.png?v=2" alt="Indonesian farmer holding agricultural produce" fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-contain"/></div>
       </section>
       <ImpactMetrics />
       <section className="section py-20">
-        <div className="grid items-stretch gap-5 lg:grid-cols-2">
-          <div className="relative min-h-[320px] overflow-hidden rounded-[24px] lg:min-h-[420px]">
+        <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,384px)_minmax(0,1fr)]">
+          <div className="relative aspect-[3/4] w-full max-w-[384px] overflow-hidden rounded-[24px] bg-white">
             <Image
-              src="/images/hero-farmer.png"
-              alt="Indonesian farmer holding agricultural produce"
+              src="/images/farmer-comparison.png?v=2"
+              alt="Indonesian farmer presenting a chair made from agricultural residue"
               fill
-              sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover"
+              sizes="(max-width: 640px) 100vw, 384px"
+              className="object-contain object-bottom"
             />
           </div>
-          <div className="grid gap-5">
-            <div className="rounded-[24px] border border-orange-100 bg-orange-50/60 p-6 md:p-8">
-              <div className="flex items-center justify-between"><p className="text-sm font-bold text-orange-700">Without AgriLink</p><Flame size={25} className="text-orange-600"/></div>
+          <div className="flex h-full flex-col justify-between gap-4">
+            <div className="flex flex-1 flex-col justify-center rounded-[24px] border border-orange-100 bg-orange-50/60 p-6 md:p-8">
+              <div className="flex items-center justify-between"><p className="text-sm font-bold text-orange-700">Without Agrilinc</p><Flame size={25} className="text-orange-600"/></div>
               <h2 className="mt-3 text-3xl font-black text-[#0F2E12]">Informal open burning</h2>
               <p className="mt-4 leading-7 text-slate-600">Residue has low visibility, volatile pricing, uncertain quality, and often becomes a waste problem.</p>
             </div>
-            <div className="rounded-[24px] border border-[#DCE9D3] bg-[#F6F8F4] p-6 md:p-8">
-              <div className="flex items-center justify-between"><p className="text-sm font-bold text-[#245A1F]">With AgriLink</p><Handshake size={25} className="text-[#245A1F]"/></div>
+            <div className="flex flex-1 flex-col justify-center rounded-[24px] border border-[#DCE9D3] bg-[#F6F8F4] p-6 md:p-8">
+              <div className="flex items-center justify-between"><p className="text-sm font-bold text-[#245A1F]">With Agrilinc</p><Handshake size={25} className="text-[#245A1F]"/></div>
               <h2 className="mt-3 text-3xl font-black text-[#0F2E12]">Structured circular supply</h2>
               <p className="mt-4 leading-7 text-slate-600">Verified listings, transparent transactions, protected payments, and coordinated logistics create value for all sides.</p>
             </div>
@@ -96,17 +106,17 @@ export default function Home() {
         </div>
       </section>
       <section className="section pb-20">
-        <p className="text-sm font-bold uppercase tracking-[.18em] text-[#6E9A47]">Demo stories</p>
-        <h2 className="mt-3 text-4xl font-black text-[#0F2E12]">Cerita dari ekosistem AGRILINK</h2>
-        <p className="mt-3 text-sm text-slate-500">Artikel berikut adalah konten simulasi untuk demo.</p>
+        <p className="text-sm font-bold uppercase tracking-[.18em] text-[#6E9A47]">ARTICLES</p>
+        <h2 className="mt-3 text-4xl font-black text-[#0F2E12]">Stories from the Agrilinc Ecosystem</h2>
+        <p className="mt-3 text-sm text-slate-500">Updates, collaborations, and impact stories from farmers, industrial buyers, and local communities.</p>
         <div className="mt-8 grid gap-5 md:grid-cols-3">
           {articles.map((article) => (
             <article key={article.title} className="overflow-hidden rounded-[20px] border border-slate-100 bg-white shadow-sm">
-              <div className="relative h-48 bg-[#F6F8F4]">
-                <Image src={article.image} alt={article.imageAlt} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover"/>
+              <div className="relative aspect-[4/3] bg-[#F6F8F4]">
+                <Image src={article.image} alt={article.imageAlt} fill sizes="(max-width: 768px) 100vw, 33vw" className={article.imageClassName}/>
               </div>
               <div className="p-5">
-                <span className="rounded-full bg-[#F0F5EC] px-3 py-1 text-xs font-bold text-[#245A1F]">Cerita simulasi</span>
+                <span className="inline-flex rounded-full bg-[#F0F5EC] px-3 py-1 text-xs font-bold text-[#245A1F]">{article.category}</span>
                 <h3 className="mt-4 text-lg font-black text-[#0F2E12]">{article.title}</h3>
                 <p className="mt-2 text-sm leading-6 text-slate-600">{article.body}</p>
               </div>
@@ -115,10 +125,27 @@ export default function Home() {
         </div>
       </section>
       <section id="about-us" className="section pb-20">
-        <div className="rounded-[24px] border border-[#DCE9D3] bg-[#F6F8F4] p-8">
-          <p className="text-sm font-bold uppercase tracking-[.18em] text-[#6E9A47]">About us</p>
+        <div className="rounded-[24px] border border-[#DCE9D3] bg-[#F6F8F4] p-6 md:p-8">
+          <p className="text-sm font-bold uppercase tracking-[.18em] text-[#6E9A47]">ABOUT US</p>
           <h2 className="mt-3 text-3xl font-black text-[#0F2E12]">Connecting agricultural residue to new value</h2>
-          <p className="mt-4 max-w-3xl leading-7 text-slate-600">AGRILINK is a demo marketplace that helps farmers and businesses discover agricultural residue, make supply more visible, and explore circular partnerships.</p>
+          <div className="mt-4 space-y-4 leading-7 text-slate-600">
+            <p>AGRILINC is an asset-light B2B digital marketplace headquartered in Tangerang, Indonesia, dedicated to transforming raw agricultural residues into reliable industrial supply. By connecting smallholder farmers and cooperatives directly with commercial buyers, we replace informal open burning with a transparent, circular-economy supply chain.</p>
+            <p>Piloting with rice straw across West Java, our platform covers raw biomass commodities—including rice straw, rice husks, corn cobs, and coconut husks. Powered by AI-assisted photo verification and pricing insights, escrow-protected transactions, and integrated logistics estimation, AGRILINC helps rural communities earn new income while giving businesses dependable, traceable raw materials.</p>
+          </div>
+          <div className="mt-6 grid w-full grid-cols-1 gap-4 border-t border-[#DCE9D3] pt-5 sm:grid-cols-3">
+            <div className="min-w-0">
+              <p className="text-xs font-bold uppercase tracking-[.08em] text-[#3F7A2E]">Focus</p>
+              <p className="mt-1 text-sm font-semibold text-[#245A1F]">Raw agricultural residues (B2B)</p>
+            </div>
+            <div className="min-w-0 sm:text-center">
+              <p className="text-xs font-bold uppercase tracking-[.08em] text-[#3F7A2E]">Pilot Region</p>
+              <p className="mt-1 text-sm font-semibold text-[#245A1F]">West Java, Indonesia</p>
+            </div>
+            <div className="min-w-0 sm:text-right">
+              <p className="text-xs font-bold uppercase tracking-[.08em] text-[#3F7A2E]">Impact Alignment</p>
+              <p className="mt-1 text-sm font-semibold text-[#245A1F]">SDG 8, 9, 12 &amp; 13</p>
+            </div>
+          </div>
         </div>
       </section>
     </>

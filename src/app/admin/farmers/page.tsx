@@ -35,7 +35,7 @@ export default function FarmerApprovalsPage() {
           <ArrowLeft size={17} /> Marketplace
         </Link>
         <p className="mt-5 text-sm font-bold uppercase tracking-wider text-[#6E9A47]">
-          Admin demo
+          Administration
         </p>
         <h1 className="mt-2 text-4xl font-black text-[#0F2E12]">Farmer access</h1>
         <p className="mt-3 max-w-2xl text-slate-600">

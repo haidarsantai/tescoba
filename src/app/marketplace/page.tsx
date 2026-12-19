@@ -4,8 +4,9 @@ import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Search, SlidersHorizontal } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
-import { useAgriLink } from "@/context/AgriLinkContext";
+import { useAgrilinc } from "@/context/AgrilincContext";
 import { useAuth } from "@/context/AuthContext";
+import { getAverageRating } from "@/data/mockData";
 import { normalizeWestJavaArea, westJavaAreas } from "@/data/westJavaLocations";
 
 const categories = ["All", "Rice Straw", "Rice Husk", "Corn Cobs", "Coconut Husk"];
@@ -17,7 +18,7 @@ function MarketplaceContent() {
   const initialCategory = searchParams.get("category") || "All";
   const queryCategory = categories.includes(initialCategory) ? initialCategory : "All";
   const queryTab = searchParams.get("tab") === "wishlist" ? "Wishlist" : "All";
-  const { products, wishlist } = useAgriLink();
+  const { products, wishlist } = useAgrilinc();
   const { account } = useAuth();
   const [selection, setSelection] = useState({ routeKey, category: queryCategory, tab: queryTab });
   if (selection.routeKey !== routeKey) {
@@ -40,7 +41,9 @@ function MarketplaceContent() {
       `${product.name} ${product.supplier} ${product.location} ${normalizeWestJavaArea(product.location)}`.toLowerCase().includes(search.toLowerCase())
     );
     if (sort === "Price: Low to High") result = [...result].sort((a,b) => a.price-b.price);
-    if (sort === "Highest Rated") result = [...result].sort((a,b) => b.rating-a.rating);
+    if (sort === "Highest Rated") result = [...result].sort((a,b) =>
+      getAverageRating(b.reviews, b.rating) - getAverageRating(a.reviews, a.rating)
+    );
     return result;
   }, [products, category, location, activeTab, wishlist, search, sort]);
 

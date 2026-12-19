@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { resetAccountDemoData } from "@/context/AgrilincContext";
 
 export type AccountRole = "farmer" | "buyer" | "admin";
 export type FarmerApproval = "pending" | "approved" | "rejected" | null;
@@ -20,7 +21,11 @@ export type Account = {
 };
 
 type StoredAccount = Account & { passwordHash: string };
-type AuthState = { accounts: StoredAccount[]; currentUser: Account | null };
+type AuthState = {
+  accounts: StoredAccount[];
+  currentUser: Account | null;
+  retiredEmails: string[];
+};
 type RegisterInput = { name: string; email: string; password: string; role: "farmer" | "buyer" };
 type UpdateProfileInput = {
   name: string;
@@ -38,16 +43,17 @@ type AuthContextValue = {
   login: (email: string, password: string) => Promise<AuthResult>;
   register: (input: RegisterInput) => Promise<AuthResult>;
   updateProfile: (input: UpdateProfileInput) => Promise<AuthResult>;
-  logout: () => void;
+  logout: () => string | null;
   setFarmerApproval: (id: string, approval: Exclude<FarmerApproval, null>) => AuthResult;
 };
 
-const STORAGE_KEY = "agrilink-demo-auth";
-const CHANGE_EVENT = "agrilink-demo-auth-change";
-const SERVER_SNAPSHOT = "__agrilink_server_snapshot__";
-const DEMO_ADMIN_EMAIL = "admin@agrilink.demo";
-const DEMO_ADMIN_PASSWORD = "AgriLinkDemo2026!";
-const EMPTY_STATE: AuthState = { accounts: [], currentUser: null };
+const STORAGE_KEY = "agrilinc-demo-auth";
+const CHANGE_EVENT = "agrilinc-demo-auth-change";
+export const DEMO_SESSION_RESET_EVENT = "agrilinc-demo-session-reset";
+const SERVER_SNAPSHOT = "__agrilinc_server_snapshot__";
+const DEMO_ADMIN_EMAIL = "admin@agrilinc.demo";
+const DEMO_ADMIN_PASSWORD = "AgrilincDemo2026!";
+const EMPTY_STATE: AuthState = { accounts: [], currentUser: null, retiredEmails: [] };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -80,14 +86,24 @@ function parseSnapshot(snapshot: string): { state: AuthState; error: string } {
       Array.isArray(parsed.accounts) &&
       "currentUser" in parsed
     ) {
-      return { state: parsed as AuthState, error: "" };
+      const savedState = parsed as Partial<AuthState>;
+      return {
+        state: {
+          accounts: savedState.accounts as StoredAccount[],
+          currentUser: savedState.currentUser as Account | null,
+          retiredEmails: Array.isArray(savedState.retiredEmails)
+            ? savedState.retiredEmails.filter((email): email is string => typeof email === "string")
+            : [],
+        },
+        error: "",
+      };
     }
     throw new Error("Stored account data has an invalid shape.");
   } catch (error) {
-    console.error("Could not read local demo accounts:", error);
+    console.error("Could not read local accounts:", error);
     return {
       state: EMPTY_STATE,
-      error: "Saved demo account data could not be read. Clear this site's local storage and register again.",
+      error: "Saved account data could not be read. Clear this site's local storage and register again.",
     };
   }
 }
@@ -128,10 +144,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async (email: string, password: string): Promise<AuthResult> => {
     const normalizedEmail = email.trim().toLowerCase();
     const savedAccount = state.accounts.find((item) => item.email === normalizedEmail);
-    if (!savedAccount && normalizedEmail === DEMO_ADMIN_EMAIL && password === DEMO_ADMIN_PASSWORD) {
+    if (
+      !savedAccount &&
+      !state.retiredEmails.includes(normalizedEmail) &&
+      normalizedEmail === DEMO_ADMIN_EMAIL &&
+      password === DEMO_ADMIN_PASSWORD
+    ) {
       const adminAccount: Account = {
-        id: "agrilink-demo-admin",
-        name: "AgriLink Demo Admin",
+        id: "agrilinc-demo-admin",
+        name: "Agrilinc Administrator",
         email: DEMO_ADMIN_EMAIL,
         role: "admin",
         approval: null,
@@ -141,6 +162,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         passwordHash: await hashPassword(password),
       };
       saveState({
+        ...state,
         accounts: [...state.accounts, storedAdmin],
         currentUser: adminAccount,
       });
@@ -165,6 +187,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (input.password.length < 8) {
       return { ok: false, error: "Password must be at least 8 characters." };
     }
+    if (state.retiredEmails.includes(email)) {
+      return { ok: false, error: "This account was deleted after logout and this email cannot be reused." };
+    }
     if (email === DEMO_ADMIN_EMAIL || state.accounts.some((item) => item.email === email)) {
       return { ok: false, error: "An account with this email already exists." };
     }
@@ -178,6 +203,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       passwordHash: await hashPassword(input.password),
     };
     saveState({
+      ...state,
       accounts: [...state.accounts, account],
       currentUser: toPublicAccount(account),
     });
@@ -221,13 +247,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const updatedAccount: StoredAccount = { ...storedAccount, name, email, passwordHash };
     const updatedPublicAccount = toPublicAccount(updatedAccount);
     saveState({
+      ...state,
       accounts: accounts.map((item) => item.id === updatedAccount.id ? updatedAccount : item),
       currentUser: updatedPublicAccount,
     });
     return { ok: true, account: updatedPublicAccount };
   };
 
-  const logout = () => saveState({ ...state, currentUser: null });
+  const logout = (): string | null => {
+    const currentUser = state.currentUser;
+    if (!currentUser) return null;
+
+    try {
+      resetAccountDemoData(currentUser);
+      saveState({
+        ...state,
+        accounts: state.accounts.filter((item) => item.id !== currentUser.id),
+        currentUser: null,
+        retiredEmails: state.retiredEmails.includes(currentUser.email)
+          ? state.retiredEmails
+          : [...state.retiredEmails, currentUser.email],
+      });
+      window.dispatchEvent(new Event(DEMO_SESSION_RESET_EVENT));
+      return null;
+    } catch (error) {
+      console.error("Could not reset account data:", error);
+      return "Could not reset account data. Please try again.";
+    }
+  };
 
   const setFarmerApproval = (
     id: string,
@@ -244,7 +291,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const accounts = state.accounts.map((item) =>
       item.id === id ? { ...item, approval } : item,
     );
-    saveState({ accounts, currentUser: state.currentUser });
+    saveState({ ...state, accounts, currentUser: state.currentUser });
     return { ok: true, account: state.currentUser };
   };
 

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { Camera, CheckCircle2, Pencil, Sparkles, Trash2, Upload, X } from "lucide-react";
 import Image from "next/image";
-import { useAgriLink } from "@/context/AgriLinkContext";
+import { useAgrilinc } from "@/context/AgrilincContext";
 import { useAuth } from "@/context/AuthContext";
 import { moistureCondition, type Category, type Product } from "@/data/mockData";
 import { normalizeWestJavaArea, westJavaAreas } from "@/data/westJavaLocations";
@@ -19,6 +19,12 @@ type PhotoAnalysis = {
   demandTrend: string;
   description: string;
 };
+
+const PHOTO_ANALYSIS_STAGES = [
+  "Getting your photo ready",
+  "Looking for visible residue details",
+  "Preparing your recommendation",
+];
 
 function compressListingPhoto(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -50,11 +56,12 @@ function compressListingPhoto(file: File) {
 
 export default function FarmerPage() {
   const router=useRouter();
-  const {products,addProduct,updateProduct,removeProduct}=useAgriLink();
+  const {products,addProduct,updateProduct,removeProduct}=useAgrilinc();
   const {account,ready}=useAuth();
   const [preview,setPreview]=useState("");
   const [photo,setPhoto]=useState<File | null>(null);
   const [analyzing,setAnalyzing]=useState(false);
+  const [analysisStage,setAnalysisStage]=useState(0);
   const [recommendation,setRecommendation]=useState<PhotoAnalysis | null>(null);
   const [analysisError,setAnalysisError]=useState("");
   const [editingProductId,setEditingProductId]=useState<string | null>(null);
@@ -73,8 +80,16 @@ export default function FarmerPage() {
     if(!preview.startsWith("blob:"))return;
     return ()=>URL.revokeObjectURL(preview);
   },[preview]);
+  useEffect(()=>{
+    if(!analyzing)return;
+    const timer=window.setInterval(()=>{
+      setAnalysisStage((current)=>Math.min(current+1,PHOTO_ANALYSIS_STAGES.length-1));
+    },1600);
+    return ()=>window.clearInterval(timer);
+  },[analyzing]);
   const analyze=async()=> {
     if(!photo)return;
+    setAnalysisStage(0);
     setAnalyzing(true);
     setAnalysisError("");
     setRecommendation(null);
@@ -212,14 +227,14 @@ export default function FarmerPage() {
   };
   if(!ready||!account)return <div className="section py-20 text-slate-500">Checking farmer access...</div>;
   if(account.role!=="farmer")return <div className="section min-h-[50vh] py-20"><h1 className="text-3xl font-black text-[#0F2E12]">Farmer account required</h1><p className="mt-3 text-slate-600">Log in or register with a Farmer account to publish residue listings.</p><Link href="/register" className="btn-primary mt-6">Register as a Farmer</Link></div>;
-  if(account.approval==="rejected")return <div className="section min-h-[50vh] py-20"><p className="text-sm font-bold text-red-600">Farmer access</p><h1 className="mt-2 text-3xl font-black text-[#0F2E12]">Farmer access has been revoked</h1><p className="mt-3 text-slate-600">Contact the AGRILINK team if you think this was a mistake.</p></div>;
+  if(account.approval==="rejected")return <div className="section min-h-[50vh] py-20"><p className="text-sm font-bold text-red-600">Farmer access</p><h1 className="mt-2 text-3xl font-black text-[#0F2E12]">Farmer access has been revoked</h1><p className="mt-3 text-slate-600">Contact the AGRILINC team if you think this was a mistake.</p></div>;
   return (
     <div className="bg-[#F6F8F4] pb-20">
       <div className="section pt-10"><p className="text-sm font-bold text-[#245A1F]">Farmer Portal</p><h1 className="mt-2 text-4xl font-black text-[#0F2E12]">List Waste Free</h1><p className="mt-3 text-slate-600">Turn agricultural residue into a verified market opportunity.</p>
         <div className="mt-8 grid gap-6 lg:grid-cols-[380px_1fr]">
           <section className="h-fit rounded-[22px] bg-white p-6"><div className="flex items-center gap-2 font-black"><Sparkles size={18} className="text-[#245A1F]"/> AI Photo Price Detector</div>
             <label className="mt-5 grid min-h-56 cursor-pointer place-items-center overflow-hidden rounded-[18px] border-2 border-dashed border-[#A9C78B] bg-[#F6F8F4] p-4 text-center">
-              {preview ? <Image src={preview} alt="Uploaded residue preview" width={600} height={300} unoptimized className="h-52 w-full rounded-xl object-cover"/> : <div><Camera size={34} className="mx-auto text-[#6E9A47]"/><p className="mt-3 font-bold">Upload residue photo</p><p className="mt-1 text-xs text-slate-500">Drag and drop or click to browse</p><div className="btn-outline mt-4"><Upload size={16} className="mr-2"/>Choose Image</div></div>}
+              {preview ? <div className="relative"><Image src={preview} alt="Uploaded residue preview" width={600} height={300} unoptimized className="h-52 w-full rounded-xl object-cover"/>{analyzing&&<div aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-xl bg-[#0F2E12]/15"><div className="photo-analysis-scan absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-transparent via-[#DCE9D3]/70 to-transparent"/><span className="absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-[#245A1F] shadow"><Sparkles size={14} className="animate-pulse"/>Taking a closer look</span></div>}</div> : <div><Camera size={34} className="mx-auto text-[#6E9A47]"/><p className="mt-3 font-bold">Upload residue photo</p><p className="mt-1 text-xs text-slate-500">Drag and drop or click to browse</p><div className="btn-outline mt-4"><Upload size={16} className="mr-2"/>Choose Image</div></div>}
               <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event)=>{
                 const file=event.target.files?.[0];
                 setAnalysisError("");
@@ -238,8 +253,9 @@ export default function FarmerPage() {
               }}/>
             </label>
             <button onClick={()=>void analyze()} disabled={!photo||analyzing} className="btn-primary mt-4 w-full">{analyzing?<><span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"/>Analyzing photo...</>:<><Sparkles size={16} className="mr-2"/>Analyze Photo with AI</>}</button>
+            {analyzing&&<div role="status" aria-live="polite" className="mt-4 rounded-xl border border-[#DCE9D3] bg-[#F6F8F4] p-4"><div className="flex items-center gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-[#245A1F] shadow-sm"><Sparkles size={18} className="animate-pulse"/></span><div><p className="text-sm font-bold text-[#0F2E12]">{PHOTO_ANALYSIS_STAGES[analysisStage]}<span className="inline-flex w-5 justify-start"><span className="animate-pulse">...</span></span></p><p className="mt-1 text-xs text-slate-500">This usually takes just a moment.</p></div></div><div aria-hidden="true" className="mt-4 flex gap-1.5">{PHOTO_ANALYSIS_STAGES.map((stage,index)=><span key={stage} className={`h-1.5 flex-1 rounded-full ${index<=analysisStage?"bg-[#6E9A47]":"bg-[#DCE9D3]"}`}/>)}</div></div>}
             {analysisError&&<p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{analysisError}</p>}
-            {recommendation && <div className="mt-5 rounded-[16px] border border-[#DCE9D3] bg-[#F6F8F4] p-4"><div className="flex items-center gap-2 text-sm font-bold text-[#245A1F]"><CheckCircle2 size={17}/> AI Recommendation Ready</div><dl className="mt-4 space-y-3 text-sm"><div><dt className="text-slate-500">Detected Product</dt><dd className="font-bold">{recommendation.productName}</dd></div><div className="flex justify-between"><span className="text-slate-500">Category</span><strong>{recommendation.category}</strong></div><div className="flex justify-between"><span className="text-slate-500">Moisture Condition</span><strong>{recommendation.moisturePercent?recommendation.moisturePercent<=15?"Dry":"Wet":"Unable to estimate"}</strong></div><div><dt className="text-slate-500">Indicative Price Range</dt><dd className="font-black text-[#245A1F]">{recommendation.minPrice&&recommendation.maxPrice?`Rp ${recommendation.minPrice.toLocaleString("id-ID")} – Rp ${recommendation.maxPrice.toLocaleString("id-ID")} / tonne`:"Unable to estimate"}</dd></div><p className="text-xs text-slate-600">{recommendation.description}</p><span className="inline-block rounded-full bg-[#A9C78B] px-3 py-1 text-xs font-bold text-[#245A1F]">{recommendation.demandTrend}</span><p className="text-xs text-slate-500">AI estimate only—not a quality verification or live market quote.</p></dl><button onClick={apply} className="btn-outline mt-4 w-full">Apply Recommendation</button></div>}
+            {recommendation && <div className="mt-5 rounded-[16px] border border-[#DCE9D3] bg-[#F6F8F4] p-4"><div className="flex items-center gap-2 text-sm font-bold text-[#245A1F]"><CheckCircle2 size={17}/> AI Recommendation Ready</div><dl className="mt-4 space-y-3 text-sm"><div><dt className="text-slate-500">Product Name</dt><dd className="font-bold">{recommendation.productName}</dd></div><div className="flex justify-between"><span className="text-slate-500">Category</span><strong>{recommendation.category}</strong></div><div className="flex justify-between"><span className="text-slate-500">Moisture Condition</span><strong>{recommendation.moisturePercent?recommendation.moisturePercent<=15?"Dry":"Wet":"Unable to estimate"}</strong></div><div><dt className="text-slate-500">Indicative Price Range</dt><dd className="font-black text-[#245A1F]">{recommendation.minPrice&&recommendation.maxPrice?`Rp ${recommendation.minPrice.toLocaleString("id-ID")} – Rp ${recommendation.maxPrice.toLocaleString("id-ID")} / tonne`:"Unable to estimate"}</dd></div><div><dt className="text-slate-500">Suggested Sales Description</dt><dd className="mt-1 text-slate-600">{recommendation.description}</dd></div><span className="inline-block rounded-full bg-[#A9C78B] px-3 py-1 text-xs font-bold text-[#245A1F]">{recommendation.demandTrend}</span><p className="text-xs text-slate-500">AI estimate only—not a quality verification or live market quote.</p></dl><button onClick={apply} className="btn-outline mt-4 w-full">Apply Recommendation</button></div>}
           </section>
           <section className="rounded-[22px] bg-white p-6 md:p-8">
             <div className="flex items-center justify-between gap-3">
@@ -249,7 +265,7 @@ export default function FarmerPage() {
             {formNotice&&<p role="status" className="mt-4 rounded-lg bg-green-50 p-3 text-sm font-semibold text-green-800">{formNotice}</p>}
             {formError&&<p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{formError}</p>}
             <form onSubmit={submit} className="mt-5 grid gap-4 md:grid-cols-2">
-              <label className="md:col-span-2"><span className="mb-2 block text-sm font-bold">Product Name</span><input required value={form.name} onChange={(e)=>setForm({...form,name:e.target.value})} className="field" placeholder="e.g. Grade A Dried Rice Straw"/></label>
+              <label className="md:col-span-2"><span className="mb-2 block text-sm font-bold">Product Name</span><input required value={form.name} onChange={(e)=>setForm({...form,name:e.target.value})} className="field" placeholder="Grade A Dried Rice Straw"/></label>
               <label><span className="mb-2 block text-sm font-bold">Category</span><select value={form.category} onChange={(e)=>setForm({...form,category:e.target.value as Category})} className="field"><option>Rice Straw</option><option>Rice Husk</option><option>Corn Cobs</option><option>Coconut Husk</option></select></label>
               <label><span className="mb-2 block text-sm font-bold">Location in West Java</span><select value={form.location} onChange={(e)=>setForm({...form,location:e.target.value})} className="field">{westJavaAreas.map((area)=><option key={area.value} value={area.value}>{area.label}</option>)}</select></label>
               <label><span className="mb-2 block text-sm font-bold">Available Volume (tonnes)</span><input required type="number" min="1" step="1" value={form.stock} onChange={(e)=>setForm({...form,stock:e.target.value})} className="field"/></label>
@@ -269,11 +285,20 @@ export default function FarmerPage() {
             <p className="mt-5 rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">You have no listings yet. Publish one using the form above.</p>
           ) : (
             <div className="mt-5 space-y-3">
-              {myListings.map((product)=>(
-                <article key={product.id} className="flex flex-col gap-4 rounded-xl border border-slate-100 p-4 md:flex-row md:items-center md:justify-between">
-                  <div className="min-w-0">
-                    <p className="font-bold text-[#0F2E12]">{product.name}</p>
-                    <p className="mt-1 text-sm text-slate-500">{product.category} · {normalizeWestJavaArea(product.location)} · {product.stock} tonnes · Rp {Math.round(product.price/1000).toLocaleString("id-ID")}/kg</p>
+              {myListings.map((product) => (
+                <article key={product.id} className="flex flex-col gap-4 rounded-xl border border-slate-100 p-4 md:flex-row md:items-start md:justify-between">
+                  <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row">
+                    <Link href={`/marketplace/${product.id}`} aria-label={`View ${product.name} in Marketplace`} className="relative block aspect-[4/3] w-full shrink-0 overflow-hidden rounded-lg bg-[#F6F8F4] sm:w-32">
+                      <Image src={product.image} alt={product.name} fill unoptimized={product.image.startsWith("data:")} sizes="(max-width: 640px) 100vw, 128px" className="object-cover" />
+                    </Link>
+                    <div className="min-w-0">
+                      <p className="font-bold text-[#0F2E12]">{product.name}</p>
+                      <p className="mt-1 text-sm text-slate-500">{product.category} · {normalizeWestJavaArea(product.location)} · {product.stock} tonnes · Rp {Math.round(product.price / 1000).toLocaleString("id-ID")}/kg</p>
+                      <p className="mt-2 text-sm leading-6 text-slate-600">{product.description || "No description provided."}</p>
+                      <Link href={`/marketplace/${product.id}`} className="mt-2 inline-block text-sm font-bold text-[#245A1F] hover:text-[#0F2E12]">
+                        View in Marketplace →
+                      </Link>
+                    </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <select aria-label={`Status for ${product.name}`} value={product.status} onChange={(event)=>changeStatus(product.id,event.target.value as Product["status"])} className="field min-w-44 py-2">

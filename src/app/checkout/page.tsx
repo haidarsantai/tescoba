@@ -5,12 +5,12 @@ import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, BadgeCheck, Bike, Minus, Plus, ShieldCheck, Truck } from "lucide-react";
-import { useAgriLink } from "@/context/AgriLinkContext";
+import { useAgrilinc } from "@/context/AgrilincContext";
 import { useAuth } from "@/context/AuthContext";
 import type { Product } from "@/data/mockData";
 import { getApproximateDistanceKm, westJavaAreas } from "@/data/westJavaLocations";
 import {
-  minimumQuantity,
+  minimumOrderQuantityKg,
   productStockKg,
   quantityFromKg,
   quantityLabel,
@@ -22,7 +22,7 @@ import {
 function CheckoutContent() {
   const params = useSearchParams();
   const router = useRouter();
-  const { products, cart, ready: storeReady, setCartQuantity, clearCart, createOrder } = useAgriLink();
+  const { products, cart, ready: storeReady, setCartQuantity, clearCart, createOrder } = useAgrilinc();
   const { account, ready: authReady } = useAuth();
   const isCartCheckout = params.get("cart") === "1";
   const directProduct = products.find((item) => item.id === params.get("product"));
@@ -45,7 +45,10 @@ function CheckoutContent() {
     [cart, products],
   );
   const directQty = directProduct
-    ? Math.min(quantityFromKg(productStockKg(directProduct), unit), Math.max(minimumQuantity(directProduct, unit), requestedQty))
+    ? Math.min(
+        quantityFromKg(productStockKg(directProduct), unit),
+        Math.max(quantityFromKg(minimumOrderQuantityKg(directProduct, unit), unit), requestedQty),
+      )
     : requestedQty;
   const items = isCartCheckout
     ? cartItems
@@ -78,7 +81,10 @@ function CheckoutContent() {
   const orderId = confirmed ? confirmation?.orderId : "";
   const checkoutPath = `/checkout${params.toString() ? `?${params.toString()}` : ""}`;
   const hasUnavailableItems = items.some(
-    (item) => item.product.status === "Sold" || item.quantityKg > productStockKg(item.product),
+    (item) =>
+      item.product.status === "Sold" ||
+      item.quantityKg > productStockKg(item.product) ||
+      item.quantityKg < minimumOrderQuantityKg(item.product, item.unit),
   );
   const returnHref = isCartCheckout ? "/cart" : `/marketplace/${directProduct?.id || ""}`;
 
@@ -117,8 +123,10 @@ function CheckoutContent() {
           <p className="mt-6 text-sm font-bold text-[#245A1F]">Escrow Protected</p>
           <h1 className="mt-2 text-3xl font-black text-[#0F2E12]">Order Confirmed</h1>
           <p className="mt-3 text-slate-600">Your order <strong>{orderId}</strong> is secured while delivery is verified.</p>
-          <Link href="/profile" className="btn-primary mt-7">View transaction history</Link>
-          <Link href="/marketplace" className="btn-back mt-3"><ArrowLeft size={17} />Return to Marketplace</Link>
+          <div className="mx-auto mt-7 flex w-full max-w-sm flex-col gap-3">
+            <Link href="/profile" className="btn-primary w-full">View transaction history</Link>
+            <Link href="/marketplace" className="btn-back w-full"><ArrowLeft size={17} />Return to Marketplace</Link>
+          </div>
         </div>
       </div>
     );
@@ -146,8 +154,8 @@ function CheckoutContent() {
   if (hasUnavailableItems) {
     return (
       <div className="section min-h-[50vh] py-20">
-        <h1 className="text-3xl font-black text-[#0F2E12]">An item is no longer available</h1>
-        <p className="mt-3 text-slate-600">Remove sold-out items or update quantities before checkout.</p>
+        <h1 className="text-3xl font-black text-[#0F2E12]">An item needs a quantity update</h1>
+        <p className="mt-3 text-slate-600">Remove sold-out items or adjust quantities to meet the minimum order and available stock before continuing.</p>
         <Link href={returnHref} className="btn-back mt-6">
           <ArrowLeft size={17} />{isCartCheckout ? "Back to Cart" : "Back to listing"}
         </Link>
@@ -162,7 +170,7 @@ function CheckoutContent() {
     }
     setRequestedQty(Math.min(
       quantityFromKg(productStockKg(product), itemUnit),
-      Math.max(minimumQuantity(product, itemUnit), quantity),
+      Math.max(quantityFromKg(minimumOrderQuantityKg(product, itemUnit), itemUnit), quantity),
     ));
   };
 
@@ -215,7 +223,7 @@ function CheckoutContent() {
               <div className="mt-4 divide-y divide-slate-100">
                 {items.map(({ product, quantityKg, unit: itemUnit }) => {
                   const quantity = quantityFromKg(quantityKg, itemUnit);
-                  const minOrder = minimumQuantity(product, itemUnit);
+                  const minOrder = quantityFromKg(minimumOrderQuantityKg(product, itemUnit), itemUnit);
                   const stock = quantityFromKg(productStockKg(product), itemUnit);
                   return (
                     <div key={product.id} className="flex gap-4 py-4 first:pt-0 last:pb-0">
@@ -303,7 +311,7 @@ function CheckoutContent() {
               <div className="mt-4 flex items-start gap-3 rounded-xl border border-[#DCE9D3] bg-[#F6F8F4] p-4">
                 {motorEligible ? <Bike className="mt-1 text-[#245A1F]" size={21} /> : <Truck className="mt-1 text-[#245A1F]" size={21} />}
                 <div>
-                  <p className="font-bold">{motorEligible ? "Motorcycle delivery" : "AgriLink Partner Truck"}</p>
+                  <p className="font-bold">{motorEligible ? "Motorcycle delivery" : "Agrilinc Partner Truck"}</p>
                   <p className="mt-1 text-sm text-slate-600">
                     {!deliveryArea
                       ? "Select a delivery area to calculate the estimated distance and fee."

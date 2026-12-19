@@ -44,10 +44,12 @@ export async function POST(request: Request) {
           parts: [
             {
               text: [
-                "Inspect this agricultural residue photo for a West Java farmer marketplace listing.",
-                "Identify the most likely residue category and condition. Estimate moisture only if visually supportable; otherwise provide a cautious estimate.",
+                "Analyze this agricultural residue image to recommend a product listing for the West Java farmer marketplace.",
+                "Identify the most likely residue category and estimate moisture only when visually supportable; otherwise use a cautious estimate.",
+                "Write the description as concise, buyer-facing English sales copy about the residue being offered, including typical uses for its category and only cautiously supportable condition details.",
+                "Do not narrate the photo or mention the image, picture, or analysis in the product description.",
                 "Give a rough indicative price range in Indonesian rupiah per tonne, not a live quote. Mention demand trend as an estimate and avoid claiming the image verifies quality.",
-                "If the image does not show agricultural residue clearly, return a valid result with productName 'Unable to identify residue', category 'Rice Straw', moisturePercent 0, minPrice 0, maxPrice 0, demandTrend 'Unable to estimate', and a description explaining why.",
+                "If the image does not show agricultural residue clearly, return a valid result with productName 'Unable to identify residue', category 'Rice Straw', moisturePercent 0, minPrice 0, maxPrice 0, demandTrend 'Unable to estimate', and description 'Unable to create a product listing description because the residue could not be identified. Please complete the listing details manually.'",
               ].join(" "),
             },
             {
@@ -61,7 +63,7 @@ export async function POST(request: Request) {
       ],
       {
         systemInstruction:
-          "Return only JSON matching the requested fields. Do not infer exact quality, grade, or market demand from an image. Treat all estimates as indicative, not a guarantee.",
+          "Return only JSON matching the requested fields. Keep the product description to one or two concise buyer-facing sentences about the material for sale and its typical uses, never a photo caption or analysis summary. Do not invent exact quality, grade, origin, stock, certification, or market demand from an image. Treat all estimates as indicative, not a guarantee.",
         generationConfig: {
           maxOutputTokens: 400,
           temperature: 0.2,

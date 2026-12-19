@@ -1,6 +1,7 @@
 import type { Product } from "@/data/mockData";
 
 export type QuantityUnit = "kg" | "tonne";
+export const MINIMUM_ORDER_KG = 100;
 
 export function quantityToKg(quantity: number, unit: QuantityUnit) {
   return Math.round(quantity * (unit === "tonne" ? 1000 : 1));
@@ -22,8 +23,13 @@ export function minimumOrderKg(product: Product) {
 }
 
 export function minimumQuantity(product: Product, unit: QuantityUnit) {
-  if (unit === "kg") return 1;
+  if (unit === "kg") return MINIMUM_ORDER_KG;
   return Math.min(productStockKg(product), Math.max(1000, minimumOrderKg(product))) / 1000;
+}
+
+export function minimumOrderQuantityKg(product: Product, unit: QuantityUnit) {
+  const listingMinimumKg = quantityToKg(minimumQuantity(product, unit), unit);
+  return Math.max(MINIMUM_ORDER_KG, listingMinimumKg);
 }
 
 export function unitPrice(product: Product, unit: QuantityUnit) {
